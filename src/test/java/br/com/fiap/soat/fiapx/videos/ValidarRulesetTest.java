@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 class ValidarRulesetTest {
 
   @Test
-  void falhaDePropositoParaValidarOBloqueioDoRuleset() {
-    assertEquals(1, 1);
+  void passaDepoisDaCorrecao() {
+    assertEquals("videos", "FIAPX-VIDEOS".substring(6).toLowerCase());
   }
 }
