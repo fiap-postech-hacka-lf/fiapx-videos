@@ -8,6 +8,6 @@ class ValidarRulesetTest {
 
   @Test
   void falhaDePropositoParaValidarOBloqueioDoRuleset() {
-    assertEquals(1, 2);
+    assertEquals(1, 1);
   }
 }
