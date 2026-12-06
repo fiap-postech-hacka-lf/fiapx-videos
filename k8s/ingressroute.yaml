@@ -1,0 +1,15 @@
+# Rota externa do servico no Traefik. O actuator e o Swagger nao sao publicados na borda.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: fiapx-${SERVICO}
+  namespace: ${NAMESPACE}
+spec:
+  entryPoints:
+    - web
+  routes:
+    - kind: Rule
+      match: PathPrefix(`/api/videos`)
+      services:
+        - name: fiapx-${SERVICO}
+          port: 8080
