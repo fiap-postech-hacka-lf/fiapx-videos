@@ -1,6 +1,7 @@
 package br.com.fiap.soat.fiapx.videos.adapters.out.persistence.video;
 
 import br.com.fiap.soat.fiapx.videos.application.video.port.VideoRepositoryPort;
+import br.com.fiap.soat.fiapx.videos.domain.video.ChavesArmazenamento;
 import br.com.fiap.soat.fiapx.videos.domain.video.CodigoErro;
 import br.com.fiap.soat.fiapx.videos.domain.video.MudancaStatus;
 import br.com.fiap.soat.fiapx.videos.domain.video.NomeArquivo;
@@ -58,7 +59,7 @@ class VideoRepositoryAdapterIT extends IntegracaoTest {
 
         video.confirmarUpload(new TamanhoArquivo(99), origem(AGORA));
         video = repositorio.salvar(video);
-        video.concluir(1, new ResultadoProcessamento("zips/z", 3, new BigDecimal("1.50"), 7), origem(AGORA));
+        video.concluir(1, new ResultadoProcessamento(ChavesArmazenamento.zip(usuario, video.getId()), 3, new BigDecimal("1.50"), 7), origem(AGORA));
         video = repositorio.salvar(video);
 
         assertThat(video.getVersao()).isEqualTo(2);

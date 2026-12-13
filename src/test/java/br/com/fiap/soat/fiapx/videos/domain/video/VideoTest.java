@@ -8,6 +8,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 
@@ -35,13 +36,28 @@ class VideoTest {
     void concluirGravaOResultadoEAHoraDoServico() {
         Video video = Videos.em(StatusVideo.PROCESSANDO).build();
 
-        video.concluir(1, Videos.resultado(), Videos.origem(AGORA));
+        video.concluir(1, Videos.resultado(video), Videos.origem(AGORA));
 
-        assertThat(video.getChaveZip()).isEqualTo("zips/x/frames.zip");
+        assertThat(video.getChaveZip()).isEqualTo(ChavesArmazenamento.zip(Videos.USUARIO, video.getId()));
         assertThat(video.getQtdFrames()).isEqualTo(300);
         assertThat(video.getDuracaoSegundos()).isEqualByComparingTo("299.8");
         assertThat(video.getTamanhoZipBytes()).isEqualTo(5000);
         assertThat(video.getConcluidoEm()).isEqualTo(AGORA);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"zips/outro-usuario/%s/frames.zip", "zips/%2$s/outro-video/frames.zip",
+            "videos/%2$s/%1$s/original.mp4"})
+    void concluirComAChaveDeOutroArquivoNaoMudaOVideo(String modelo) {
+        Video video = Videos.em(StatusVideo.PROCESSANDO).build();
+        ResultadoProcessamento alheio = new ResultadoProcessamento(
+                modelo.formatted(video.getId(), Videos.USUARIO), 300, new BigDecimal("299.80"), 5000L);
+
+        assertThatThrownBy(() -> video.concluir(1, alheio, Videos.origem(AGORA)))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(video.getStatus()).isEqualTo(StatusVideo.PROCESSANDO);
+        assertThat(video.getChaveZip()).isNull();
     }
 
     @Test

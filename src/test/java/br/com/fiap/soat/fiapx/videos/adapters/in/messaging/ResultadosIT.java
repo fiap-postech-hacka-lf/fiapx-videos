@@ -28,6 +28,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
 /** Os eventos do Processador pela fila de resultados, até o estado, o histórico e o outbox. */
@@ -123,6 +124,24 @@ class ResultadosIT extends IntegracaoTest {
 
         assertThat(status(video)).isEqualTo(StatusVideo.FALHOU);
         assertThat(registry.counter("fiapx.videos.resultado_tardio").count()).isEqualTo(antes + 1);
+    }
+
+    @Test
+    void chaveZipDeOutroVideoNaoEhAplicadaEAMensagemNaoEhDadaPorProcessada() {
+        Video video = videos.processando(usuario, Instant.now());
+        Video alheio = videos.concluido(UUID.randomUUID().toString(), Instant.now());
+        MensagemEnvelope trocada = envelope("ProcessamentoConcluido", video.getId(), Map.of("tentativa", 1,
+                "chaveZip", alheio.getChaveZip(), "qtdFrames", 300, "duracaoSegundos", 299.8,
+                "tamanhoZipBytes", 1234));
+
+        // Lançar a exceção deixa a mensagem na fila, até ir para a DLQ
+        assertThatThrownBy(() -> processador.processar(trocada)).isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(status(video)).isEqualTo(StatusVideo.PROCESSANDO);
+        assertThat(atual(video).getChaveZip()).isNull();
+        assertThat(historico(video)).hasSize(3);
+        assertThat(jdbc.queryForObject("select count(*) from mensagem_processada where message_id = ?",
+                Integer.class, trocada.messageId())).isZero();
     }
 
     @Test
