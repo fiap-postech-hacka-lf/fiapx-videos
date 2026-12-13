@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** O banco é a rede de segurança do domínio: cada restrição recusa o dado inválido. */
@@ -33,7 +34,7 @@ class VideosSchemaIT extends IntegracaoTest {
 
     @Test
     void videoValidoEhAceito() {
-        inserir("status", "'NA_FILA'");
+        assertThatCode(() -> inserir("status", "'NA_FILA'")).doesNotThrowAnyException();
     }
 
     @ParameterizedTest
