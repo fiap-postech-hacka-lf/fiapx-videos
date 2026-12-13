@@ -77,6 +77,10 @@ public class VideoRepositoryAdapter implements VideoRepositoryPort {
     @Override
     @Transactional(readOnly = true)
     public Pagina listarDoDono(String usuarioId, int pagina, int tamanho) {
+        // O JPA só desloca até Integer.MAX_VALUE: uma página além disso está vazia, e não é erro
+        if ((long) pagina * tamanho > Integer.MAX_VALUE) {
+            return new Pagina(List.of(), videos.countByUsuarioId(usuarioId));
+        }
         Page<VideoEntity> encontrados =
                 videos.findByUsuarioId(usuarioId, PageRequest.of(pagina, tamanho, MAIS_RECENTES));
         return new Pagina(encontrados.map(VideoPersistenceMapper::paraDominio).getContent(),

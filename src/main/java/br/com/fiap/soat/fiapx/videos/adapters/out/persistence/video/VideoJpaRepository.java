@@ -15,5 +15,7 @@ public interface VideoJpaRepository extends JpaRepository<VideoEntity, UUID> {
 
     Page<VideoEntity> findByUsuarioId(String usuarioId, Pageable pageable);
 
+    long countByUsuarioId(String usuarioId);
+
     int countByUsuarioIdAndStatusIn(String usuarioId, Collection<StatusVideo> status);
 }
