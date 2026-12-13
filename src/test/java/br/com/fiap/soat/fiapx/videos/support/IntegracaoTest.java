@@ -84,7 +84,8 @@ public abstract class IntegracaoTest {
         registry.add("app.messaging.consumidor.espera-segundos", () -> "1");
         // Mensagem que falhou volta em 2 s (e nao em 30 s), para nao segurar a fila entre um teste e outro
         registry.add("app.messaging.consumidor.visibilidade-segundos", () -> "2");
-        registry.add("app.messaging.dlqs", MENSAGERIA::dlq);
+        // Duas, como no serviço: a dos resultados e a dos uploads
+        registry.add("app.messaging.dlqs", () -> MENSAGERIA.dlq() + "," + UPLOADS.dlq());
         registry.add("app.messaging.destinos.teste-eventos", MENSAGERIA::topicoEventos);
         registry.add("app.messaging.destinos.teste-fila", MENSAGERIA::filaDireta);
         registry.add("app.messaging.destinos.teste-quebrado", MENSAGERIA::topicoInexistente);
@@ -162,10 +163,11 @@ public abstract class IntegracaoTest {
     }
 
     /**
-     * O caminho do upload, como no local/ do fiapx-infra: o bucket avisa a fila de uploads (com DLQ) e a
-     * {@code filaProcessamento} assina o tópico de eventos do Vídeos com o filtro do Processador.
+     * O caminho do upload e dos resultados, como no local/ do fiapx-infra: o bucket avisa a fila de uploads (com
+     * DLQ) e a {@code filaProcessamento} assina o tópico de eventos do Vídeos com o filtro do Processador.
      */
-    public record Uploads(String fila, String dlq, String topicoVideoEventos, String filaProcessamento) {
+    public record Uploads(String fila, String dlq, String topicoVideoEventos, String filaProcessamento,
+                          String filaObservadora, String topicoProcessamentoEventos) {
 
         static Uploads criar() {
             String dlq = SQS.createQueue(r -> r.queueName("videos-teste-uploads-dlq")).queueUrl();
@@ -184,7 +186,17 @@ public abstract class IntegracaoTest {
             SNS.subscribe(r -> r.topicArn(topico).protocol("sqs").endpoint(arnDaFila(processamento))
                     .attributes(Map.of("RawMessageDelivery", "true",
                             "FilterPolicy", "{\"type\":[\"VideoProntoParaProcessar\"]}")));
-            return new Uploads(fila, dlq, topico, processamento);
+            // Sem filtro: o BDD observa por aqui tudo o que o Vídeos publica
+            String observadora = SQS.createQueue(r -> r.queueName("videos-teste-observadora")).queueUrl();
+            SNS.subscribe(r -> r.topicArn(topico).protocol("sqs").endpoint(arnDaFila(observadora))
+                    .attributes(Map.of("RawMessageDelivery", "true")));
+
+            // Onde o Processador simulado publica; a fila de resultados assina com o filtro do local/
+            String resultados = SNS.createTopic(r -> r.name("videos-teste-processamento-eventos")).topicArn();
+            SNS.subscribe(r -> r.topicArn(resultados).protocol("sqs").endpoint(arnDaFila(MENSAGERIA.filaEntrada()))
+                    .attributes(Map.of("RawMessageDelivery", "true", "FilterPolicy", "{\"type\":[\"ProcessamentoIniciado\","
+                            + "\"ProcessamentoConcluido\",\"ProcessamentoFalhou\"]}")));
+            return new Uploads(fila, dlq, topico, processamento, observadora, resultados);
         }
     }
 }
