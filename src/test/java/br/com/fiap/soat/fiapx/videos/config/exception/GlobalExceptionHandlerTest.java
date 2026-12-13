@@ -1,7 +1,10 @@
 package br.com.fiap.soat.fiapx.videos.config.exception;
 
+import br.com.fiap.soat.fiapx.videos.domain.exception.ArquivoExpiradoException;
+import br.com.fiap.soat.fiapx.videos.domain.exception.FormatoNaoSuportadoException;
 import br.com.fiap.soat.fiapx.videos.domain.exception.RecursoNaoEncontradoException;
 import br.com.fiap.soat.fiapx.videos.domain.exception.RegraNegocioException;
+import br.com.fiap.soat.fiapx.videos.domain.exception.TamanhoExcedidoException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Path;
@@ -49,6 +52,29 @@ class GlobalExceptionHandlerTest {
         assertThat(problema.getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
         assertThat(problema.getProperties()).containsEntry("codigo", "LIMITE_EM_ANDAMENTO")
                 .doesNotContainKey("correlationId");
+    }
+
+    @Test
+    void formatoNaoSuportadoVira400() {
+        confere(handler.formatoNaoSuportado(new FormatoNaoSuportadoException("x")),
+                HttpStatus.BAD_REQUEST, "FORMATO_NAO_SUPORTADO");
+    }
+
+    @Test
+    void tamanhoExcedidoVira413() {
+        confere(handler.tamanhoExcedido(new TamanhoExcedidoException("x")),
+                HttpStatus.PAYLOAD_TOO_LARGE, "TAMANHO_EXCEDIDO");
+    }
+
+    @Test
+    void arquivoExpiradoVira410() {
+        confere(handler.arquivoExpirado(new ArquivoExpiradoException("x")),
+                HttpStatus.GONE, "ARQUIVO_EXPIRADO");
+    }
+
+    private static void confere(ProblemDetail problema, HttpStatus status, String codigo) {
+        assertThat(problema.getStatus()).isEqualTo(status.value());
+        assertThat(problema.getProperties()).containsEntry("codigo", codigo);
     }
 
     @Test

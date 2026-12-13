@@ -1,7 +1,10 @@
 package br.com.fiap.soat.fiapx.videos.config.exception;
 
+import br.com.fiap.soat.fiapx.videos.domain.exception.ArquivoExpiradoException;
+import br.com.fiap.soat.fiapx.videos.domain.exception.FormatoNaoSuportadoException;
 import br.com.fiap.soat.fiapx.videos.domain.exception.RecursoNaoEncontradoException;
 import br.com.fiap.soat.fiapx.videos.domain.exception.RegraNegocioException;
+import br.com.fiap.soat.fiapx.videos.domain.exception.TamanhoExcedidoException;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -46,6 +49,21 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         log.atInfo().addKeyValue("event", "business_rule_rejected")
                 .addKeyValue("codigo", ex.getCodigo()).log("Business rule rejected request");
         return Problemas.criar(HttpStatus.CONFLICT, ex.getCodigo(), "Operação não permitida", ex.getMessage());
+    }
+
+    @ExceptionHandler(FormatoNaoSuportadoException.class)
+    public ProblemDetail formatoNaoSuportado(FormatoNaoSuportadoException ex) {
+        return recusado(HttpStatus.BAD_REQUEST, "FORMATO_NAO_SUPORTADO", "Formato não suportado", ex);
+    }
+
+    @ExceptionHandler(TamanhoExcedidoException.class)
+    public ProblemDetail tamanhoExcedido(TamanhoExcedidoException ex) {
+        return recusado(HttpStatus.PAYLOAD_TOO_LARGE, "TAMANHO_EXCEDIDO", "Arquivo muito grande", ex);
+    }
+
+    @ExceptionHandler(ArquivoExpiradoException.class)
+    public ProblemDetail arquivoExpirado(ArquivoExpiradoException ex) {
+        return recusado(HttpStatus.GONE, "ARQUIVO_EXPIRADO", "Arquivo expirado", ex);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
@@ -94,6 +112,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             Problemas.completar(problema, codigoDe(status));
         }
         return resposta;
+    }
+
+    private static ProblemDetail recusado(HttpStatus status, String codigo, String titulo, RuntimeException ex) {
+        log.atInfo().addKeyValue("event", "business_rule_rejected")
+                .addKeyValue("codigo", codigo).log("Business rule rejected request");
+        return Problemas.criar(status, codigo, titulo, ex.getMessage());
     }
 
     private static ProblemDetail camposInvalidos(List<CampoInvalido> campos) {
