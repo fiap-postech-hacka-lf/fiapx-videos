@@ -92,7 +92,12 @@ public class Video {
         return mudar(StatusVideo.PROCESSANDO, MotivoMudanca.PROCESSAMENTO_INICIADO, origem, null);
     }
 
-    /** T4. Aceita NA_FILA porque o ProcessamentoIniciado pode se perder ou atrasar. */
+    /**
+     * T4. Aceita NA_FILA porque o ProcessamentoIniciado pode se perder ou atrasar.
+     *
+     * @throws IllegalArgumentException se a chave do pacote não é a deste vídeo: o download assina a chave
+     *                                  gravada, e outra entregaria o arquivo de outra pessoa
+     */
     public ResultadoTransicao concluir(int tentativaDoEvento, ResultadoProcessamento resultado, Origem origem) {
         if (tentativaDoEvento == tentativa && status == StatusVideo.FALHOU) {
             return ignorada(MotivoIgnorado.RESULTADO_TARDIO);
@@ -103,6 +108,9 @@ public class Video {
         }
         if (!aguardandoResultado()) {
             return ignorada(MotivoIgnorado.FORA_DE_ORDEM);
+        }
+        if (!ChavesArmazenamento.zip(usuarioId, id).equals(resultado.chaveZip())) {
+            throw new IllegalArgumentException("A chaveZip do resultado não é a deste vídeo");
         }
         chaveZip = resultado.chaveZip();
         qtdFrames = resultado.qtdFrames();

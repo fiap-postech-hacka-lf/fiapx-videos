@@ -45,7 +45,7 @@ public final class Videos {
         return new Origem("corr-evento", UUID.randomUUID(), quando);
     }
 
-    public static ResultadoProcessamento resultado() {
-        return new ResultadoProcessamento("zips/x/frames.zip", 300, new BigDecimal("299.80"), 5000L);
+    public static ResultadoProcessamento resultado(Video video) {
+        return new ResultadoProcessamento(ChavesArmazenamento.zip(video.getUsuarioId(), video.getId()), 300, new BigDecimal("299.80"), 5000L);
     }
 }

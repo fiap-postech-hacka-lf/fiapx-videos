@@ -2,12 +2,14 @@ package br.com.fiap.soat.fiapx.videos.adapters.in.web;
 
 import br.com.fiap.soat.fiapx.videos.application.video.ConsultarVideosUseCase;
 import br.com.fiap.soat.fiapx.videos.application.video.ObterDownloadUseCase;
+import br.com.fiap.soat.fiapx.videos.application.video.ReprocessarVideoUseCase;
 import br.com.fiap.soat.fiapx.videos.application.video.SolicitarUploadUseCase;
 import br.com.fiap.soat.fiapx.videos.application.video.SolicitarUploadUseCase.UploadEmitido;
 import br.com.fiap.soat.fiapx.videos.application.video.port.ArmazenamentoPort.UrlAssinada;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
@@ -29,13 +32,16 @@ public class VideosController {
     private final SolicitarUploadUseCase solicitarUpload;
     private final ConsultarVideosUseCase consultarVideos;
     private final ObterDownloadUseCase obterDownload;
+    private final ReprocessarVideoUseCase reprocessarVideo;
     private final VideoWebMapper mapper;
 
     public VideosController(SolicitarUploadUseCase solicitarUpload, ConsultarVideosUseCase consultarVideos,
-                            ObterDownloadUseCase obterDownload, VideoWebMapper mapper) {
+                            ObterDownloadUseCase obterDownload, ReprocessarVideoUseCase reprocessarVideo,
+                            VideoWebMapper mapper) {
         this.solicitarUpload = solicitarUpload;
         this.consultarVideos = consultarVideos;
         this.obterDownload = obterDownload;
+        this.reprocessarVideo = reprocessarVideo;
         this.mapper = mapper;
     }
 
@@ -64,5 +70,11 @@ public class VideosController {
     public VideoDtos.Download baixar(@PathVariable String id) {
         UrlAssinada url = obterDownload.executar(id);
         return new VideoDtos.Download(url.url(), url.expiraEm());
+    }
+
+    @PostMapping("/{id}/reprocessar")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public VideoDtos.VideoResumo reprocessar(@PathVariable String id) {
+        return mapper.resumo(reprocessarVideo.executar(id));
     }
 }

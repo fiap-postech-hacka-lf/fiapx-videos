@@ -40,7 +40,7 @@ class MatrizDeEstadosTest {
     enum Gatilho {
         UPLOAD_CONCLUIDO(v -> v.confirmarUpload(new TamanhoArquivo(10), Videos.origem(AGORA))),
         INICIADO(v -> v.iniciarProcessamento(v.getTentativa(), Videos.origem(AGORA))),
-        CONCLUIDO_EV(v -> v.concluir(v.getTentativa(), Videos.resultado(), Videos.origem(AGORA))),
+        CONCLUIDO_EV(v -> v.concluir(v.getTentativa(), Videos.resultado(v), Videos.origem(AGORA))),
         FALHOU_EV(v -> v.falhar(v.getTentativa(), CodigoErro.VIDEO_INVALIDO, Videos.origem(AGORA))),
         RELOGIO(v -> v.expirarPrazo(Videos.origem(AGORA), Videos.PARAMETROS)),
         REPROCESSAR(v -> v.reprocessar(0, Videos.origem(AGORA), Videos.PARAMETROS));
@@ -172,7 +172,7 @@ class MatrizDeEstadosTest {
                 Arguments.of(status, (Function<Video, ResultadoTransicao>)
                         v -> v.iniciarProcessamento(1, Videos.origem(AGORA))),
                 Arguments.of(status, (Function<Video, ResultadoTransicao>)
-                        v -> v.concluir(1, Videos.resultado(), Videos.origem(AGORA))),
+                        v -> v.concluir(1, Videos.resultado(v), Videos.origem(AGORA))),
                 Arguments.of(status, (Function<Video, ResultadoTransicao>)
                         v -> v.falhar(1, CodigoErro.ERRO_INTERNO, Videos.origem(AGORA)))));
     }

@@ -12,6 +12,7 @@ public class MetricasVideo {
 
     static final String TRANSICAO = "fiapx.videos.transicao";
     static final String EVENTO_IGNORADO = "fiapx.videos.evento_ignorado";
+    static final String RESULTADO_TARDIO = "fiapx.videos.resultado_tardio";
 
     private final MeterRegistry registry;
 
@@ -24,6 +25,10 @@ public class MetricasVideo {
                 "de", mudanca.de() == null ? "NENHUM" : mudanca.de().name(),
                 "para", mudanca.para().name(),
                 "motivo", mudanca.motivo().nome()).increment();
+    }
+
+    public void resultadoTardio() {
+        registry.counter(RESULTADO_TARDIO).increment();
     }
 
     public void eventoIgnorado(Enum<?> motivo) {
