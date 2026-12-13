@@ -76,6 +76,12 @@
 			<artifactId>sqs</artifactId>
 		</dependency>
 
+		<!-- Armazenamento: URLs pré-assinadas (S3Presigner) -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+		</dependency>
+
 		<!-- Observabilidade: metricas OTLP e leitura do span atual (o agente do EKS faz a ponte) -->
 		<dependency>
 			<groupId>io.micrometer</groupId>
