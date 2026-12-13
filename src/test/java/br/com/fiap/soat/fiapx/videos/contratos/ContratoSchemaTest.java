@@ -44,7 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>o envelope gerado pela {@link MensagemFactory} respeita o contrato.</li>
  * </ul>
  */
-class ContratoSchemaTest {
+public class ContratoSchemaTest {
 
     private static final String META_SCHEMA = "https://json-schema.org/draft/2020-12/schema";
     private static final PathMatchingResourcePatternResolver RESOLVER = new PathMatchingResourcePatternResolver();
@@ -129,7 +129,8 @@ class ContratoSchemaTest {
         return partes[1].matches("v\\d+") ? partes[0] + "." + partes[1] : partes[0];
     }
 
-    private static List<Error> validar(String schema, String json) {
+    /** Também usado pelos ITs, para conferir o que o serviço publica de verdade. */
+    public static List<Error> validar(String schema, String json) {
         String conteudo = ler(RESOLVER.getResource("classpath:contratos/" + schema + ".schema.json"));
         return REGISTRY.getSchema(SchemaLocation.of(id(conteudo))).validate(json, InputFormat.JSON);
     }

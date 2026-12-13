@@ -14,6 +14,7 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.awscore.client.builder.AwsClientBuilder;
 import software.amazon.awssdk.regions.Region;
+import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.sns.SnsClient;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.Message;
@@ -47,11 +48,16 @@ public abstract class IntegracaoTest {
     /** Ultima tag 4.x (edicao community, sem LOCALSTACK_AUTH_TOKEN). */
     static final LocalStackContainer LOCALSTACK =
             new LocalStackContainer(DockerImageName.parse("localstack/localstack:4.14.0"))
-                    .withServices(Service.SNS, Service.SQS);
+                    .withServices(Service.S3, Service.SNS, Service.SQS)
+                    // Ligada, o S3 confere a assinatura das URLs pré-assinadas, como na AWS
+                    .withEnv("S3_SKIP_SIGNATURE_VALIDATION", "0");
 
     protected static final SqsClient SQS;
     protected static final SnsClient SNS;
+    protected static final S3Client S3;
+    protected static final String BUCKET = "fiapx-videos-000000000000";
     protected static final Mensageria MENSAGERIA;
+    protected static final Uploads UPLOADS;
 
     static {
         POSTGRES.start();
@@ -59,6 +65,8 @@ public abstract class IntegracaoTest {
         SQS = configurar(SqsClient.builder()).build();
         SNS = configurar(SnsClient.builder()).build();
         MENSAGERIA = Mensageria.criar();
+        S3 = configurar(S3Client.builder()).forcePathStyle(true).build();
+        UPLOADS = Uploads.criar();
     }
 
     @DynamicPropertySource
@@ -80,6 +88,10 @@ public abstract class IntegracaoTest {
         registry.add("app.messaging.destinos.teste-eventos", MENSAGERIA::topicoEventos);
         registry.add("app.messaging.destinos.teste-fila", MENSAGERIA::filaDireta);
         registry.add("app.messaging.destinos.teste-quebrado", MENSAGERIA::topicoInexistente);
+        registry.add("fiapx.videos.bucket", () -> BUCKET);
+        registry.add("fiapx.videos.fila-uploads", UPLOADS::fila);
+        registry.add("fiapx.videos.uploads.visibilidade-segundos", () -> "2");
+        registry.add("app.messaging.destinos.video-eventos", UPLOADS::topicoVideoEventos);
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
@@ -141,6 +153,38 @@ public abstract class IntegracaoTest {
                     .attributes(Map.of("RawMessageDelivery", "true")));
             String inexistente = topico.substring(0, topico.lastIndexOf(':') + 1) + "videos-teste-inexistente";
             return new Mensageria(filaEntrada, topico, filaAssinante, filaDireta, dlq, inexistente);
+        }
+    }
+
+    private static String arnDaFila(String url) {
+        return SQS.getQueueAttributes(r -> r.queueUrl(url).attributeNames(QueueAttributeName.QUEUE_ARN))
+                .attributes().get(QueueAttributeName.QUEUE_ARN);
+    }
+
+    /**
+     * O caminho do upload, como no local/ do fiapx-infra: o bucket avisa a fila de uploads (com DLQ) e a
+     * {@code filaProcessamento} assina o tópico de eventos do Vídeos com o filtro do Processador.
+     */
+    public record Uploads(String fila, String dlq, String topicoVideoEventos, String filaProcessamento) {
+
+        static Uploads criar() {
+            String dlq = SQS.createQueue(r -> r.queueName("videos-teste-uploads-dlq")).queueUrl();
+            String redrive = "{\"deadLetterTargetArn\":\"" + arnDaFila(dlq) + "\",\"maxReceiveCount\":\"3\"}";
+            String fila = SQS.createQueue(r -> r.queueName("videos-teste-uploads")
+                    .attributes(Map.of(QueueAttributeName.REDRIVE_POLICY, redrive))).queueUrl();
+
+            S3.createBucket(r -> r.bucket(BUCKET));
+            S3.putBucketNotificationConfiguration(r -> r.bucket(BUCKET).notificationConfiguration(n -> n
+                    .queueConfigurations(q -> q.queueArn(arnDaFila(fila))
+                            .eventsWithStrings("s3:ObjectCreated:*")
+                            .filter(f -> f.key(k -> k.filterRules(rule -> rule.name("prefix").value("videos/")))))));
+
+            String topico = SNS.createTopic(r -> r.name("videos-teste-video-eventos")).topicArn();
+            String processamento = SQS.createQueue(r -> r.queueName("videos-teste-processamento")).queueUrl();
+            SNS.subscribe(r -> r.topicArn(topico).protocol("sqs").endpoint(arnDaFila(processamento))
+                    .attributes(Map.of("RawMessageDelivery", "true",
+                            "FilterPolicy", "{\"type\":[\"VideoProntoParaProcessar\"]}")));
+            return new Uploads(fila, dlq, topico, processamento);
         }
     }
 }
