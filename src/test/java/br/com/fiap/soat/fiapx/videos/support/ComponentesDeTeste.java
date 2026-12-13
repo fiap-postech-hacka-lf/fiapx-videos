@@ -1,12 +1,15 @@
 package br.com.fiap.soat.fiapx.videos.support;
 
 import br.com.fiap.soat.fiapx.videos.application.video.port.UsuarioAutenticadoPort;
+import br.com.fiap.soat.fiapx.videos.contratos.ContratoApi;
 import br.com.fiap.soat.fiapx.videos.domain.exception.RegraNegocioException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import org.springframework.boot.test.autoconfigure.web.servlet.MockMvcBuilderCustomizer;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,6 +19,19 @@ import org.springframework.web.bind.annotation.RestController;
 /** Beans de teste do contexto compartilhado pelos ITs (ver {@link IntegracaoTest}). */
 @TestConfiguration(proxyBeanMethods = false)
 public class ComponentesDeTeste {
+
+    /** Sem adiantamento, é o relógio do sistema; o BDD adianta para vencer prazos. */
+    @Bean
+    @Primary
+    RelogioDeTeste relogioDeTeste() {
+        return new RelogioDeTeste();
+    }
+
+    /** Toda resposta que um IT recebe de uma rota do contrato é conferida contra o OpenAPI. */
+    @Bean
+    MockMvcBuilderCustomizer conferirContratoDaApi() {
+        return builder -> builder.alwaysDo(ContratoApi::conferir);
+    }
 
     @Bean
     HandlerDeTeste handlerDeTeste() {

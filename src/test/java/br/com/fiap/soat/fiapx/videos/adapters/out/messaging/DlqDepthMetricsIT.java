@@ -16,6 +16,13 @@ class DlqDepthMetricsIT extends IntegracaoTest {
     private MeterRegistry registry;
 
     @Test
+    void cadaDlqConfiguradaTemOSeuGauge() {
+        assertThat(registry.find(DlqDepthMetrics.METRICA).gauges())
+                .extracting(gauge -> gauge.getId().getTag("fila"))
+                .containsExactlyInAnyOrder("videos-teste-dlq", "videos-teste-uploads-dlq");
+    }
+
+    @Test
     void gaugeRefleteAQuantidadeDeMensagensNaDlq() {
         for (int i = 0; i < 3; i++) {
             String corpo = "{\"n\":" + i + "}";
