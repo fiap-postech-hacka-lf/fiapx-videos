@@ -1,6 +1,6 @@
 package br.com.fiap.soat.fiapx.videos.support;
 
-import br.com.fiap.soat.fiapx.videos.adapters.in.web.security.UsuarioAutenticado;
+import br.com.fiap.soat.fiapx.videos.application.video.port.UsuarioAutenticadoPort;
 import br.com.fiap.soat.fiapx.videos.domain.exception.RegraNegocioException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
@@ -26,12 +26,18 @@ public class ComponentesDeTeste {
     @RestController
     static class RotaDeTeste {
 
+        private final UsuarioAutenticadoPort usuarioAutenticado;
+
+        RotaDeTeste(UsuarioAutenticadoPort usuarioAutenticado) {
+            this.usuarioAutenticado = usuarioAutenticado;
+        }
+
         record Pedido(@NotBlank String nome) {
         }
 
         @GetMapping("/teste/usuario")
         String usuario() {
-            return UsuarioAutenticado.atual().orElseThrow().sub();
+            return usuarioAutenticado.usuarioId();
         }
 
         @PostMapping("/teste/pedidos")

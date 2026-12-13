@@ -3,6 +3,8 @@ package br.com.fiap.soat.fiapx.videos.config.seguranca;
 import br.com.fiap.soat.fiapx.videos.support.IntegracaoTest;
 import br.com.fiap.soat.fiapx.videos.support.JwtTestTokens;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -28,11 +30,17 @@ class SegurancaIT extends IntegracaoTest {
                 .andExpect(header().exists("X-Correlation-Id"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"/v3/api-docs", "/v3/api-docs/swagger-config", "/swagger-ui.html", "/swagger-ui/index.html"})
+    void documentacaoNaoEPublicaForaDoPerfilLocal(String rota) throws Exception {
+        mockMvc.perform(get(rota))
+                .andExpect(status().isUnauthorized());
+    }
+
     @Test
-    void documentoOpenApiEhPublico() throws Exception {
-        mockMvc.perform(get("/v3/api-docs"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.info.title").value("fiapx-videos"));
+    void documentacaoFicaDesligadaMesmoComToken() throws Exception {
+        mockMvc.perform(get("/v3/api-docs").header("Authorization", "Bearer " + JwtTestTokens.valido("u")))
+                .andExpect(status().isNotFound());
     }
 
     @Test

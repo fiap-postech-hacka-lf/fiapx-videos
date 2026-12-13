@@ -11,7 +11,7 @@ Serviço **videos** do **FIAP X** (Hackathon SOAT Fase 5).
 ## Arquitetura
 
 - Spring Boot 3.5, Java 21 (virtual threads), arquitetura hexagonal: `domain/`, `application/`, `adapters/in|out/`, `config/`.
-- Autenticação: access token do Cognito, validado pelo Spring Security Resource Server (assinatura RS256, `iss`, `exp`, `token_use = access` e `client_id`). Públicos só `/actuator/health/**` e o Swagger.
+- Autenticação: access token do Cognito, validado pelo Spring Security Resource Server (assinatura RS256, `iss`, `exp`, `token_use = access` e `client_id`). Público só `/actuator/health/**`; o OpenAPI e o Swagger existem apenas no perfil `local`.
 - Erros: `application/problem+json` com `codigo` e `correlationId`.
 - Mensageria: AWS SDK v2 direto (SNS e SQS).
 - Observabilidade: logs JSON com `correlationId`, `messageId` e `videoId`, métricas OTLP e agente OpenTelemetry injetado no EKS.
@@ -20,7 +20,7 @@ Serviço **videos** do **FIAP X** (Hackathon SOAT Fase 5).
 
 ## API
 
-*TODO*: rotas expostas. Swagger local: `/swagger-ui.html`.
+*TODO*: rotas expostas. Swagger só no perfil `local`: `/swagger-ui.html`.
 
 ## Mensagens
 
