@@ -9,7 +9,7 @@ metadata:
     tags.datadoghq.com/service: "fiapx-${SERVICO}"
     tags.datadoghq.com/version: "${VERSION}"
 spec:
-  replicas: 1 # o HPA assume a partir daqui
+  replicas: 2 # o HPA (min 2, max 3) assume a partir daqui
   selector:
     matchLabels:
       app: fiapx-${SERVICO}
@@ -24,6 +24,9 @@ spec:
         # Instrucao para o Operator injetar o agente Java automaticamente
         instrumentation.opentelemetry.io/inject-java: "java-instrumentation"
     spec:
+      # Casa com spring.lifecycle.timeout-per-shutdown-phase (20s): os 2 consumidores SQS param o
+      # laço e esperam a mensagem atual antes de o pod morrer.
+      terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true
         fsGroup: 10001
